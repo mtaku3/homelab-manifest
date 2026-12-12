@@ -84,19 +84,19 @@ vmagent:
   spec:
     image:
       repository: victoriametrics/vmagent
-      tag: v1.153.0
+      tag: v1.158.0
 
 vmalert:
   spec:
     image:
       repository: victoriametrics/vmalert
-      tag: v1.153.0
+      tag: v1.158.0
 
 vmsingle:
   spec:
     image:
       repository: victoriametrics/victoria-metrics
-      tag: v1.153.0
+      tag: v1.158.0
     retentionPeriod: "14d"
     extraArgs:
       dedup.minScrapeInterval: "60s"
