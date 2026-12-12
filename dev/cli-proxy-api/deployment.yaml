@@ -60,7 +60,7 @@ spec:
               readOnly: true
       containers:
         - name: cli-proxy-api
-          image: ghcr.io/mtaku3/cli-proxy-api:v8.1.22@sha256:68dbd56be94fa1d72ba123ce4325dd5b8b81f33390c108d4c6cc4077098d1b44
+          image: ghcr.io/mtaku3/cli-proxy-api:v8.1.23@sha256:ff6fd12a292fd94342e8e86f3e063dca8afb52ead88267f92ef6d5be30f86f7d
           imagePullPolicy: IfNotPresent
           command:
             - /CLIProxyAPI/CLIProxyAPI
