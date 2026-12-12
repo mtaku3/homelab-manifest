@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: render-config
-          image: mikefarah/yq:4.53.6
+          image: mikefarah/yq:4.54.3
           imagePullPolicy: IfNotPresent
           command:
             - sh
