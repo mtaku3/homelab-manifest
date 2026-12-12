@@ -3,7 +3,7 @@ grafana:
   # chart's appVersion catches up.
   image:
     repository: grafana/grafana
-    tag: 13.2.4-distroless
+    tag: 13.4.0-distroless
   # admin.homelab is the admin account (password in 1Password "Grafana 👑");
   # the chart's generated admin password is ignored once the user exists.
   adminUser: admin.homelab
