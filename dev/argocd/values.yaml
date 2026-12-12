@@ -84,7 +84,7 @@ repoServer:
 
   extraContainers:
     - name: homelab-manifest-build-cmp
-      image: mtaku3/argocd-toolset:main@sha256:9b6612de83902ed418c2d674c07fc92ec4e48b73b573580263f09304f221403d
+      image: mtaku3/argocd-toolset:main@sha256:b6e4b5dfb1a35b0ee0a8d7b5438fa05c98cb26aa60746e85794df85d13ac7958
       imagePullPolicy: IfNotPresent
       command: [/var/run/argocd/argocd-cmp-server]
       securityContext:
