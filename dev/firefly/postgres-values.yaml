@@ -1,5 +1,12 @@
 fullnameOverride: firefly-iii-postgres
 
+# Pin the server image: the chart default follows the newest Postgres major,
+# and a major bump would initdb an empty cluster in a new PGDATA path.
+image:
+  registry: docker.io
+  repository: postgres
+  tag: 18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+
 auth:
   username: firefly
   database: firefly

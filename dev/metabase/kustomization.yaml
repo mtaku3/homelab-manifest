@@ -3,7 +3,7 @@ helmCharts:
   # The data it reports on is Firefly III's reporting schema, read as metabase_ro.
   - repo: oci://registry-1.docker.io/cloudpirates
     name: postgres
-    version: "0.21.2"
+    version: "0.24.0"
     namespace: metabase
     releaseName: metabase-postgres
     valuesFile: postgres-values.yaml
