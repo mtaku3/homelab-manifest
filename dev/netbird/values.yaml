@@ -11,7 +11,7 @@ clusterSecretsPermissions:
 # The operator pins the routing peer to 0.72.4, which is affected by
 # CVE-2026-105429 and CVE-2026-105428 (fixed in 0.74.7). Track the version
 # edge1 runs (nix-config netbird-server versions.netbird).
-routingClientImage: ghcr.io/netbirdio/netbird:0.85.0@sha256:a67bb1e44ef35c52ebf984559f7b273fbb19cdd299168817637adcd14869df5d
+routingClientImage: ghcr.io/netbirdio/netbird:0.85.1@sha256:bcdc996fb0435aecc41f9cd25862424e899ede8842b9d71ea85b89e35796a74c
 # Unreleased operator main (mtaku3/netbird-operator-image): released operators
 # hard-code kubeapi-proxy 0.0.4, which impersonates an empty user for peers
 # without one (setup-key peers like helios), and the API server rejects that.
