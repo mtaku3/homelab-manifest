@@ -3,7 +3,7 @@ fullnameOverride: hindsight-postgres
 image:
   registry: ghcr.io
   repository: mtaku3/postgres-pgroonga-pgvector
-  tag: main@sha256:5add71ea1bcae90dd3a69b553c8435b24ae8b8d61274eb6a8b50ad8046527c66
+  tag: main@sha256:d5c9000fde4c9786cf4e8d4d6dfa3e770356f8a41f1bc6a992a9cd88ec397864
   imagePullPolicy: IfNotPresent
 
 auth:
