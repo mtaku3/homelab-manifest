@@ -7,7 +7,7 @@ helmCharts:
     valuesFile: values.yaml
   - repo: oci://registry-1.docker.io/cloudpirates
     name: postgres
-    version: "0.24.0"
+    version: "0.24.1"
     namespace: firefly
     releaseName: firefly-iii-postgres
     valuesFile: postgres-values.yaml
