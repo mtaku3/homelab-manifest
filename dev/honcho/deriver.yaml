@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: deriver
-          image: ghcr.io/plastic-labs/honcho:v3.8.0@sha256:4ceff9c31676929e13bd88b880b5244c7d396e52b08a39147bc427126340d609
+          image: ghcr.io/plastic-labs/honcho:v3.10.0@sha256:4108e8daaa43e06bc498d616193a775893c6815181c9e1cffbb1cf4664d18c04
           imagePullPolicy: IfNotPresent
           command: ["/app/.venv/bin/python", "-m", "src.deriver"]
           envFrom:
