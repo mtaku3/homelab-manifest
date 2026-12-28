@@ -29,47 +29,12 @@ spec:
         fsGroup: 1337
         seccompProfile:
           type: RuntimeDefault
-      initContainers:
-        # Upstream publishes binaries but no image. To update, change both
-        # values, and read the changelog first: some releases migrate the
-        # database in a way the previous release can't open.
-        - name: download
-          image: docker.io/linuxserver/ffmpeg:9.1-cli-ls96@sha256:03edd818f750c2b144872eac9de11396efec9502fecebe4ad3491c84382dd07d
-          command:
-            - sh
-            - -euc
-            - |
-              cd /tmp
-              curl -fsSL --retry 5 -o bridge.tar.gz \
-                "https://github.com/YourSandwich/mautrix-teams/releases/download/$VERSION/mautrix-teams-$VERSION-linux-amd64.tar.gz"
-              echo "$SHA256  bridge.tar.gz" | sha256sum -c -
-              tar -xzf bridge.tar.gz -C /opt/bridge --strip-components=1
-          env:
-            - name: VERSION
-              value: v34.2
-            - name: SHA256
-              value: 6a853a73b8658e4f2b40bd469d8702d08eb913787ecf62b98465e78c8cf2b7e1
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              memory: 256Mi
-          volumeMounts:
-            - name: bridge
-              mountPath: /opt/bridge
-            - name: tmp
-              mountPath: /tmp
       containers:
         - name: bridge
-          # Only for ffmpeg, which converts videos and voice messages.
-          image: docker.io/linuxserver/ffmpeg:9.1-cli-ls96@sha256:03edd818f750c2b144872eac9de11396efec9502fecebe4ad3491c84382dd07d
-          command: ["/opt/bridge/mautrix-teams", "--no-update", "--config=/config/config.yaml"]
+          # Built from source by mtaku3/mautrix-teams-image. Review the upstream
+          # changes there before updating.
+          image: ghcr.io/mtaku3/mautrix-teams:v34.2@sha256:5bb78808a9b25edebbc488ad1e742d71bc0ae189923c39c7af56d28da248cfff
+          command: ["/usr/bin/mautrix-teams", "--no-update", "--config=/config/config.yaml"]
           workingDir: /tmp
           ports:
             - name: appservice
@@ -134,16 +99,11 @@ spec:
               mountPath: /config
             - name: tmp
               mountPath: /tmp
-            - name: bridge
-              mountPath: /opt/bridge
-              readOnly: true
       volumes:
         - name: config
           configMap:
             name: mautrix-teams-config
         - name: tmp
-          emptyDir: {}
-        - name: bridge
           emptyDir: {}
 ---
 apiVersion: v1
