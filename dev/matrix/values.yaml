@@ -55,10 +55,14 @@ matrixAuthenticationService:
   additional:
     pocket-id.yaml:
       config: |
-        # Pocket ID is the only way in, and its client is limited to the
-        # homelab-admins group.
+        # Passwords are only set with mas-cli; there is no self-service.
         passwords:
-          enabled: false
+          enabled: true
+        account:
+          login_with_email_allowed: true
+          password_registration_enabled: false
+          password_change_allowed: false
+          password_recovery_enabled: false
         upstream_oauth2:
           providers:
             # The ID is part of the callback URL registered in Pocket ID:
