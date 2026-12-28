@@ -1,0 +1,137 @@
+# Part of every user and room ID. It can't be changed without starting over
+# with an empty server.
+serverName: mtaku3.com
+
+# Published through the NetBird reverse proxy, which terminates TLS, so no
+# Ingress objects. The hosts below are still needed to build public URLs.
+inboundTrafficHandler: none
+
+# These run as Helm hooks, which Argo CD turns into PreSync jobs. All secrets
+# come from secrets.yaml, which is only applied in the sync that follows.
+initSecrets:
+  enabled: false
+deploymentMarkers:
+  enabled: false
+
+elementAdmin:
+  enabled: false
+matrixRTC:
+  enabled: false
+# Only needed for federation and for finding the server from a bare
+# mtaku3.com; clients are pointed at matrix.mtaku3.com instead.
+wellKnownDelegation:
+  enabled: false
+postgres:
+  enabled: false
+
+elementWeb:
+  ingress:
+    host: chat.mtaku3.com
+
+matrixAuthenticationService:
+  ingress:
+    host: account.mtaku3.com
+  postgres:
+    host: matrix-postgres
+    user: mas
+    database: mas
+    sslMode: disable
+    password:
+      secret: matrix-postgres
+      secretKey: mas-password
+  synapseSharedSecret:
+    secret: matrix-auth
+    secretKey: synapse-shared-secret
+  encryptionSecret:
+    secret: matrix-auth
+    secretKey: encryption-secret
+  privateKeys:
+    rsa:
+      secret: matrix-auth
+      secretKey: rsa.pem
+    ecdsaPrime256v1:
+      secret: matrix-auth
+      secretKey: ecdsa-p256.pem
+  additional:
+    pocket-id.yaml:
+      config: |
+        # Pocket ID is the only way in, and its client is limited to the
+        # homelab-admins group.
+        passwords:
+          enabled: false
+        upstream_oauth2:
+          providers:
+            # The ID is part of the callback URL registered in Pocket ID:
+            # https://account.mtaku3.com/upstream/callback/01MAXP1GE2NW59JTNR6N96GRY3
+            - id: 01MAXP1GE2NW59JTNR6N96GRY3
+              human_name: Pocket ID
+              issuer: https://id.mtaku3.com
+              client_id: matrix
+              client_secret_file: /secrets/pocket-id-oidc/client-secret
+              token_endpoint_auth_method: client_secret_basic
+              scope: openid profile email
+              claims_imports:
+                localpart:
+                  action: require
+                displayname:
+                  action: suggest
+                email:
+                  action: force
+  extraVolumes:
+    - name: pocket-id-oidc
+      secret:
+        secretName: matrix-pocket-id-oidc
+  extraVolumeMounts:
+    - name: pocket-id-oidc
+      mountPath: /secrets/pocket-id-oidc
+      readOnly: true
+
+synapse:
+  # A Helm hook as well, see initSecrets.
+  checkConfigHook:
+    enabled: false
+  ingress:
+    host: matrix.mtaku3.com
+  postgres:
+    host: matrix-postgres
+    user: synapse
+    database: synapse
+    sslMode: disable
+    password:
+      secret: matrix-postgres
+      secretKey: synapse-password
+  media:
+    storage:
+      storageClassName: piraeus-storage
+      size: 50Gi
+  signingKey:
+    secret: matrix-synapse-keys
+    secretKey: signing-key
+  macaroon:
+    secret: matrix-synapse-keys
+    secretKey: macaroon
+  registrationSharedSecret:
+    secret: matrix-synapse-keys
+    secretKey: registration-shared-secret
+  appservices:
+    - secret: mautrix-slack
+      secretKey: registration.yaml
+    - secret: mautrix-teams
+      secretKey: registration.yaml
+    - secret: mautrix-doublepuppet
+      secretKey: registration.yaml
+  additional:
+    private-server.yaml:
+      config: |
+        # Bridged work chats must never leave this server.
+        federation_domain_whitelist: []
+        trusted_key_servers: []
+        allow_public_rooms_over_federation: false
+        # A first login to a bridge invites the user to every chat at once,
+        # far above the default limits.
+        rc_invites:
+          per_room: {per_second: 100, burst_count: 1000}
+          per_user: {per_second: 100, burst_count: 1000}
+          per_issuer: {per_second: 100, burst_count: 1000}
+        rc_joins:
+          local: {per_second: 100, burst_count: 1000}

@@ -1,0 +1,80 @@
+fullnameOverride: matrix-postgres
+
+# Pin the server image: the chart default follows the newest Postgres major,
+# and a major bump would initdb an empty cluster in a new PGDATA path.
+image:
+  registry: docker.io
+  repository: postgres
+  tag: 19.0@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+
+auth:
+  username: postgres
+  database: postgres
+  existingSecret: matrix-postgres
+  secretKeys:
+    adminPasswordKey: postgres-password
+
+extraEnvVars:
+  - name: SYNAPSE_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: matrix-postgres
+        key: synapse-password
+  - name: MAS_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: matrix-postgres
+        key: mas-password
+  - name: SLACK_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: matrix-postgres
+        key: slack-password
+  - name: TEAMS_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: matrix-postgres
+        key: teams-password
+
+# Runs only when the data directory is first created. A database for another
+# bridge has to be created by hand.
+initdb:
+  scripts:
+    00-databases.sh: |
+      set -eu
+
+      create() {
+        psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d postgres \
+          -v name="$1" -v password="$2" <<'SQL'
+      CREATE ROLE :"name" LOGIN PASSWORD :'password';
+      -- Synapse refuses to start on a database with any other collation.
+      CREATE DATABASE :"name" OWNER :"name" TEMPLATE template0
+        ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C';
+      REVOKE CONNECT ON DATABASE :"name" FROM PUBLIC;
+      SQL
+      }
+
+      create synapse "$SYNAPSE_PASSWORD"
+      create mas "$MAS_PASSWORD"
+      create mautrix_slack "$SLACK_PASSWORD"
+      create mautrix_teams "$TEAMS_PASSWORD"
+
+persistence:
+  enabled: true
+  storageClass: piraeus-storage
+  size: 20Gi
+  accessModes:
+    - ReadWriteOnce
+
+persistentVolumeClaimRetentionPolicy:
+  enabled: true
+  whenScaled: Retain
+  whenDeleted: Retain
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    cpu: 2000m
+    memory: 2Gi

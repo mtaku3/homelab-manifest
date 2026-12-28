@@ -1,0 +1,162 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mautrix-teams
+  namespace: matrix
+  labels:
+    app: mautrix-teams
+spec:
+  replicas: 1
+  # Two copies would both hold the remote connection and bridge twice.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mautrix-teams
+  template:
+    metadata:
+      labels:
+        app: mautrix-teams
+    spec:
+      # The config is overridable through the environment, so keep the variables
+      # Kubernetes adds for every Service out of it.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1337
+        runAsGroup: 1337
+        fsGroup: 1337
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Upstream publishes binaries but no image. To update, change both
+        # values, and read the changelog first: some releases migrate the
+        # database in a way the previous release can't open.
+        - name: download
+          image: docker.io/linuxserver/ffmpeg:9.1-cli-ls96@sha256:03edd818f750c2b144872eac9de11396efec9502fecebe4ad3491c84382dd07d
+          command:
+            - sh
+            - -euc
+            - |
+              cd /tmp
+              curl -fsSL --retry 5 -o bridge.tar.gz \
+                "https://github.com/YourSandwich/mautrix-teams/releases/download/$VERSION/mautrix-teams-$VERSION-linux-amd64.tar.gz"
+              echo "$SHA256  bridge.tar.gz" | sha256sum -c -
+              tar -xzf bridge.tar.gz -C /opt/bridge --strip-components=1
+          env:
+            - name: VERSION
+              value: v34.2
+            - name: SHA256
+              value: 6a853a73b8658e4f2b40bd469d8702d08eb913787ecf62b98465e78c8cf2b7e1
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: bridge
+              mountPath: /opt/bridge
+            - name: tmp
+              mountPath: /tmp
+      containers:
+        - name: bridge
+          # Only for ffmpeg, which converts videos and voice messages.
+          image: docker.io/linuxserver/ffmpeg:9.1-cli-ls96@sha256:03edd818f750c2b144872eac9de11396efec9502fecebe4ad3491c84382dd07d
+          command: ["/opt/bridge/mautrix-teams", "--no-update", "--config=/config/config.yaml"]
+          workingDir: /tmp
+          ports:
+            - name: appservice
+              containerPort: 29337
+          env:
+            - name: BRIDGE_APPSERVICE__AS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mautrix-teams
+                  key: as-token
+            - name: BRIDGE_APPSERVICE__HS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mautrix-teams
+                  key: hs-token
+            - name: BRIDGE_ENCRYPTION__PICKLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mautrix-teams
+                  key: pickle-key
+            - name: BRIDGE_DOUBLE_PUPPET__SECRETS__MTAKU3__COM
+              valueFrom:
+                secretKeyRef:
+                  name: mautrix-doublepuppet
+                  key: secret
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: matrix-postgres
+                  key: teams-password
+            - name: BRIDGE_DATABASE__URI
+              value: postgres://mautrix_teams:$(DATABASE_PASSWORD)@matrix-postgres/mautrix_teams?sslmode=disable
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /_matrix/mau/live
+              port: appservice
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /_matrix/mau/ready
+              port: appservice
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /_matrix/mau/live
+              port: appservice
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
+            - name: bridge
+              mountPath: /opt/bridge
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: mautrix-teams-config
+        - name: tmp
+          emptyDir: {}
+        - name: bridge
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mautrix-teams
+  namespace: matrix
+spec:
+  # On startup the bridge only turns ready once Synapse has reached it here.
+  publishNotReadyAddresses: true
+  selector:
+    app: mautrix-teams
+  ports:
+    - name: appservice
+      port: 29337
+      targetPort: appservice

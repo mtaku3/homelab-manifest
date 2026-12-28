@@ -13,6 +13,7 @@ dev/
   gitlab/             # Self-hosted GitLab (read-only archive)
   hindsight/          # Self-hosted long-term memory for coding agents
   honcho/             # Self-hosted Honcho memory shared across agents
+  matrix/             # Personal Matrix server with Slack and Teams bridges
   metabase/           # BI dashboards over the Firefly III ledger
   metrics-server/     # metrics.k8s.io for HPA and kubectl top
   netbird/            # NetBird operator: cluster access and published Services
