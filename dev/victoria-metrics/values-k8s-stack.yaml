@@ -4,8 +4,6 @@ grafana:
   image:
     repository: grafana/grafana
     tag: 13.4.0-distroless
-  # admin.homelab is the admin account (password in 1Password "Grafana 👑");
-  # the chart's generated admin password is ignored once the user exists.
   adminUser: admin.homelab
   envValueFrom:
     GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
@@ -15,8 +13,6 @@ grafana:
   grafana.ini:
     server:
       root_url: https://grafana.mtaku3.com
-    # Daily logins go through Pocket ID as Editor: they can change dashboards
-    # and alerts, but not users, data sources or server settings.
     auth.generic_oauth:
       enabled: true
       name: Pocket ID

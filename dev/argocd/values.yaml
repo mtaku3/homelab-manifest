@@ -13,12 +13,8 @@ configs:
 
   cm:
     url: https://argocd.mtaku3.com
-    # The built-in "admin" is an easy brute-force target; admin-homelab is the
-    # admin account (password in 1Password "Argo CD 👑"). Argo CD splits these
-    # keys on dots, so the name can't be admin.homelab.
     admin.enabled: "false"
     accounts.admin-homelab: login
-    # Daily logins go through Pocket ID and get role:developer (see rbac).
     oidc.config: |
       name: Pocket ID
       issuer: https://id.mtaku3.com
@@ -28,9 +24,6 @@ configs:
       enablePKCEAuthentication: true
 
   rbac:
-    # Pocket ID's homelab-admins (the daily account) may operate applications
-    # but not change Argo CD's own settings (clusters, repositories, projects,
-    # accounts, certificates); that stays with admin-homelab.
     policy.csv: |
       g, admin-homelab, role:admin
       p, role:developer, applications, *, */*, allow
