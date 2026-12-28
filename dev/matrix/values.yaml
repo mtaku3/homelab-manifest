@@ -26,11 +26,11 @@ postgres:
 
 elementWeb:
   ingress:
-    host: chat.mtaku3.com
+    host: element.mtaku3.com
 
 matrixAuthenticationService:
   ingress:
-    host: account.mtaku3.com
+    host: auth.matrix.mtaku3.com
   postgres:
     host: matrix-postgres
     user: mas
@@ -62,7 +62,7 @@ matrixAuthenticationService:
         upstream_oauth2:
           providers:
             # The ID is part of the callback URL registered in Pocket ID:
-            # https://account.mtaku3.com/upstream/callback/01MAXP1GE2NW59JTNR6N96GRY3
+            # https://auth.matrix.mtaku3.com/upstream/callback/01MAXP1GE2NW59JTNR6N96GRY3
             - id: 01MAXP1GE2NW59JTNR6N96GRY3
               human_name: Pocket ID
               issuer: https://id.mtaku3.com
