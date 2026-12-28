@@ -6,6 +6,7 @@ resources:
   - gitlab.yaml
   - hindsight.yaml
   - honcho.yaml
+  - matrix.yaml
   - metabase.yaml
   - metrics-server.yaml
   - mfsm.yaml

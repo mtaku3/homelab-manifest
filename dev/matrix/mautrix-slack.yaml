@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mautrix-slack
+  namespace: matrix
+  labels:
+    app: mautrix-slack
+spec:
+  replicas: 1
+  # Two copies would both hold the remote connection and bridge twice.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mautrix-slack
+  template:
+    metadata:
+      labels:
+        app: mautrix-slack
+    spec:
+      # The config is overridable through the environment, so keep the variables
+      # Kubernetes adds for every Service out of it.
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1337
+        runAsGroup: 1337
+        fsGroup: 1337
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bridge
+          image: dock.mau.dev/mautrix/slack:v0.2612.0@sha256:4fd2aa61b775204e3f10696ec15a7650a1285622ab7de93f46b68840f5f1ca9e
+          # The image entrypoint wants to write the config; run the bridge itself.
+          command: ["/usr/bin/mautrix-slack", "--no-update", "--config=/config/config.yaml"]
+          workingDir: /tmp
+          ports:
+            - name: appservice
+              containerPort: 29335
+          env:
+            - name: BRIDGE_APPSERVICE__AS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mautrix-slack
+                  key: as-token
+            - name: BRIDGE_APPSERVICE__HS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mautrix-slack
+                  key: hs-token
+            - name: BRIDGE_ENCRYPTION__PICKLE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mautrix-slack
+                  key: pickle-key
+            - name: BRIDGE_DOUBLE_PUPPET__SECRETS__MTAKU3__COM
+              valueFrom:
+                secretKeyRef:
+                  name: mautrix-doublepuppet
+                  key: secret
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: matrix-postgres
+                  key: slack-password
+            - name: BRIDGE_DATABASE__URI
+              value: postgres://mautrix_slack:$(DATABASE_PASSWORD)@matrix-postgres/mautrix_slack?sslmode=disable
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /_matrix/mau/live
+              port: appservice
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /_matrix/mau/ready
+              port: appservice
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /_matrix/mau/live
+              port: appservice
+            periodSeconds: 30
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: mautrix-slack-config
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mautrix-slack
+  namespace: matrix
+spec:
+  # On startup the bridge only turns ready once Synapse has reached it here.
+  publishNotReadyAddresses: true
+  selector:
+    app: mautrix-slack
+  ports:
+    - name: appservice
+      port: 29335
+      targetPort: appservice

@@ -1,0 +1,40 @@
+# Only the settings that differ from the defaults; the bridge fills in the rest
+# in memory. Secrets come from BRIDGE_* variables, see mautrix-teams.yaml.
+# Defaults: https://github.com/YourSandwich/mautrix-teams/blob/v34.2/pkg/connector/example-config.yaml
+env_config_prefix: BRIDGE_
+network:
+  # Tidying up a room in Matrix must not remove people from, or rename, the
+  # chat everyone else sees in Teams.
+  matrix_to_teams:
+    invite: false
+    kick: false
+    rename: false
+    pins: false
+bridge:
+  permissions:
+    "@mtaku3:mtaku3.com": admin
+homeserver:
+  address: http://matrix-synapse:8008
+  domain: mtaku3.com
+appservice:
+  address: http://mautrix-teams:29337
+  hostname: 0.0.0.0
+  port: 29337
+matrix:
+  federate_rooms: false
+backfill:
+  enabled: true
+double_puppet:
+  servers: {}
+provisioning:
+  shared_secret: disable
+# Element encrypts new direct chats, including the one with the bridge bot.
+# Bridged rooms themselves stay unencrypted.
+encryption:
+  allow: true
+  msc4190: true
+logging:
+  min_level: info
+  writers:
+    - type: stdout
+      format: json

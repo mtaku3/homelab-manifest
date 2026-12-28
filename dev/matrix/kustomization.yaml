@@ -1,0 +1,33 @@
+helmCharts:
+  # One server for Synapse, Matrix Authentication Service and the bridges, each
+  # with its own role and database.
+  - repo: oci://registry-1.docker.io/cloudpirates
+    name: postgres
+    version: "0.24.0"
+    namespace: matrix
+    releaseName: matrix-postgres
+    valuesFile: postgres-values.yaml
+  # Element Server Suite Community: Synapse, Matrix Authentication Service and
+  # Element Web, released together as a tested set.
+  - repo: oci://ghcr.io/element-hq/ess-helm
+    name: matrix-stack
+    version: "26.12.4"
+    namespace: matrix
+    releaseName: matrix
+    valuesFile: values.yaml
+
+resources:
+  - secrets.yaml
+  - mautrix-slack.yaml
+  - mautrix-teams.yaml
+
+# The names get a content hash, so editing a config rolls its bridge.
+configMapGenerator:
+  - name: mautrix-slack-config
+    namespace: matrix
+    files:
+      - config.yaml=bridges/slack.yaml
+  - name: mautrix-teams-config
+    namespace: matrix
+    files:
+      - config.yaml=bridges/teams.yaml

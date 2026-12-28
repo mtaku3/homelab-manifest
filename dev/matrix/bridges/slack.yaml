@@ -1,0 +1,32 @@
+# Only the settings that differ from the defaults; the bridge fills in the rest
+# in memory. Secrets come from BRIDGE_* variables, see mautrix-slack.yaml.
+# Defaults: https://docs.mau.fi/configs/mautrix-slack/latest
+env_config_prefix: BRIDGE_
+bridge:
+  permissions:
+    "@mtaku3:mtaku3.com": admin
+homeserver:
+  address: http://matrix-synapse:8008
+  domain: mtaku3.com
+appservice:
+  address: http://mautrix-slack:29335
+  hostname: 0.0.0.0
+  port: 29335
+matrix:
+  federate_rooms: false
+backfill:
+  enabled: true
+double_puppet:
+  servers: {}
+provisioning:
+  shared_secret: disable
+# Element encrypts new direct chats, including the one with the bridge bot.
+# Bridged rooms themselves stay unencrypted.
+encryption:
+  allow: true
+  msc4190: true
+logging:
+  min_level: info
+  writers:
+    - type: stdout
+      format: json
