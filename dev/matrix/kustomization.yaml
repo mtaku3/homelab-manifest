@@ -3,7 +3,7 @@ helmCharts:
   # with its own role and database.
   - repo: oci://registry-1.docker.io/cloudpirates
     name: postgres
-    version: "0.24.0"
+    version: "0.24.3"
     namespace: matrix
     releaseName: matrix-postgres
     valuesFile: postgres-values.yaml
